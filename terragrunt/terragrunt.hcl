@@ -1,7 +1,7 @@
 locals {
-  # Specify organization variables
+  # Можно оставить пустым или убрать, так как мы не используем profile_name
   organization = {
-    name: "",
+    name: "innowise", 
   }
 
   # Automatically load account-level variables
@@ -13,9 +13,7 @@ locals {
   # Extract the variables
   account_name = local.account_vars.locals.account_name
   account_id   = local.account_vars.locals.account_id
-  region   = local.region_vars.locals.region
-
-  profile_name = "${local.organization.name}-${local.account_name}"
+  region       = local.region_vars.locals.region
 }
 
 # Generate an AWS provider block
@@ -26,7 +24,8 @@ generate "provider" {
     provider "aws" {
       region = "${local.region}"
 
-      profile = "${local.profile_name}"
+      # СТРОКА PROFILE УДАЛЕНА!
+      # Теперь Terraform будет брать ключи из терминала
 
       allowed_account_ids = ["${local.account_id}"]
 
@@ -34,6 +33,7 @@ generate "provider" {
         tags = {
           Env       = "${local.account_name}",
           ManagedBy = "Terragrunt"
+          Owner     = "Yauheni Filiuta"
         }
       }
     }
@@ -44,12 +44,18 @@ generate "provider" {
 remote_state {
   backend = "s3"
   config = {
-    profile        = local.profile_name
+    # СТРОКА PROFILE УДАЛЕНА!
+    
     encrypt        = true
-    bucket         = "tfstate-${local.organization.name}-${local.account_name}-${local.region}"
+    
+    # Задаем уникальное имя бакета.
+    # Чтобы не путаться с переменными, лучше впишите сюда то же имя, 
+    # что мы использовали раньше, или оставьте автоматическую генерацию:
+    bucket         = "tg-state-yauheni-filiuta-${local.account_name}-${local.region}"
+    
     key            = "${path_relative_to_include()}/terraform.tfstate"
     region         = local.region
-    dynamodb_table = "tfstate-lock-${local.organization.name}-${local.account_name}-${local.region}"
+    dynamodb_table = "tg-locks-yauheni-${local.account_name}"
   }
   generate = {
     path      = "backend.tf"
